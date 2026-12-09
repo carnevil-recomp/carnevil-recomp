@@ -121,10 +121,70 @@ Windows can be resized, and the picture always scales to fit.
 |---|---|
 | `--violence 0..3` | The operator's VIOLENCE adjustment: 0 none (smoke instead of blood, no acid or flamethrower pickups), 1 green blood, 2 red blood, 3 full gore (the factory default) |
 | `--adjust N=V` | Any adjustment by its number in the game's ADJUST.FMT (e.g. `58=0` turns BIG BABY off) |
+| `--dips HEX` | The cabinet's dip switches (default `ffff`, all off); see [Free play, pricing and the dip switches](#free-play-pricing-and-the-dip-switches) |
 | `--load-time X` | Scale the level-load time (default 2.8, a test calibration explained in docs/port.md; 1 is the port's instant loading) |
 
 `--violence` and `--adjust` are written into the CMOS state as the operator's test menu
 would, so they persist.
+
+### Free play, pricing and the dip switches
+
+**Free play in short:** `carnevil --dips fffe --adjust 0=1`. The adjustment is saved in the
+CMOS state, but the dips are not (they are switches on the board, not settings), so keep
+`--dips fffe` on every run.
+
+Like a real cabinet, the game takes its pricing **and free play** from one of two places,
+chosen by dip switch 1 on bank U9:
+
+- **Off (the default): coinage from the dip switches.** U9 switches 2-6 pick a pricing
+  table, one of which is free play. The FREE PLAY and pricing adjustments in CMOS are
+  ignored. At boot the log says `Setting free play from dip`, which is not the same as free
+  play being on: only `Enabling free play` means it is.
+- **On: coinage from CMOS.** The FREE PLAY adjustment (`--adjust 0=1` on, `--adjust 0=0`
+  off) and the pricing adjustments (continent, country, price, custom pricing) apply.
+
+`--dips` takes the 16 switches as one hexadecimal word, read the way the hardware reports
+it: bit 0-7 = U9 switches 1-8, bit 8-15 = U8 switches 1-8, **a 0 bit is a switch turned ON**.
+Start from `ffff` (all off) and clear a bit for each switch you turn on.
+
+| Bank | Switch | Meaning (from DIAG's DIPSWITCH TEST screen) | Read by the port's game? |
+|---|---|---|---|
+| U9 | 1 | Coinage source: off = dip switches, on = CMOS | yes |
+| U9 | 2-6 | Coinage table (below) when switch 1 is off | yes |
+| U9 | 7 | Unused | |
+| U9 | 8 | Power-up test loop | no (BIOS) |
+| U8 | 1 | Unused | |
+| U8 | 2-3 | Resolution | no |
+| U8 | 4-5 | CPU clock: 51 MHz (factory), 49, 47, 45 MHz | no |
+| U8 | 6 | Unused | |
+| U8 | 7 | Bypass the power-up tests | no (BIOS) |
+| U8 | 8 | Test mode | no (BIOS) |
+
+The coinage tables, as `--dips` values (switch 1 off, everything else off):
+
+| | USA | France | Germany | UK |
+|---|---|---|---|---|
+| 1 | `ffff` (default) | `ffef` | `ffdf` | `ffcf` |
+| 2 | `fffd` | `ffed` | `ffdd` | `ffcd` |
+| 3 | `fffb` | `ffeb` | `ffdb` | `ffcb` |
+| 4 | `fff9` | `ffe9` | `ffd9` | `ffc9` |
+| 5 | `fff7` | `ffe7` | `ffd7` | `ffc7` |
+| 6 | `fff5` | `ffe5` | `ffd5` | `ffc5` |
+| 7 | `fff3` | `ffe3` | `ffd3` | UK ECA: `ffc3` |
+| ECA | `fff1` | `ffe1` | `ffd1` | **FREE PLAY: `ffc1`** |
+
+So free play works either way: `--dips ffc1` (by the switches) or `--dips fffe --adjust 0=1`
+(by CMOS). The CMOS route is the cleaner one: in GAME.EXE v1.0.3 the dip tables for UK ECA
+and FREE PLAY both point 8 bytes past the last real pricing record, so they read a pricing
+text from address 0. The original does that too; the port catches it, prints
+`[port] dip pricing N has no text`, and carries on with no pricing text, which free play
+never shows anyway.
+
+The operator menu (DIAG.EXE, behind the test switch, F2) will be the cabinet's own way to
+change these settings and to show the dip switches. It is being ported on the
+[`diag`](https://github.com/carnevil-recomp/carnevil-recomp/tree/diag) branch, tracked in
+[#3](https://github.com/carnevil-recomp/carnevil-recomp/issues/3). Until it lands, use
+`--adjust` and `--dips`.
 
 **Files**
 
@@ -201,7 +261,7 @@ which is how the original reloads.
 | `Space` | Player 1 pump |
 | Left mouse button or `Left Ctrl` | Player 1 trigger |
 | Mouse position | Player 1 aim |
-| `F2` | Test switch (diagnostics not implemented yet) |
+| `F2` | Test switch (the diagnostics, DIAG.EXE, are being ported: [#3](https://github.com/carnevil-recomp/carnevil-recomp/issues/3)) |
 
 | Key | Port |
 |---|---|

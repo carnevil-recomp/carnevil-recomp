@@ -536,6 +536,18 @@ static void setup_pricing(void)
 		live_pricing.symbol[0] = 0;
 		strcpy(live_pricing.name, currency_names[r->currency]);
 	}
+#ifdef PORT_HOST
+	/* free play on the dip switches (and dip coinage 30) picks pricing_by_dip[31/30], which in
+	   GAME.EXE points 8 bytes past the last U.K. record (0x8017875c): its text pointer is 0, and
+	   the original reads address 0 (the BIOS's TLB leaves 0-128k unmapped). The host can't read
+	   it, so it takes an empty text: free play shows "FREE PLAY", never this text */
+	if(!pricing->text)
+	{
+		fprintf(stderr, "[port] dip pricing %d has no text (the original reads address 0)\r\n", (sw >> 17) & 0x1f);
+		live_pricing.text[0] = 0;
+	}
+	else
+#endif
 	strcpy(live_pricing.text, pricing->text);
 }
 

@@ -267,13 +267,14 @@ void hal_init(int argc, char **argv)
 		else if(!strcmp(argv[i], "--headless")) hal_headless = 1;
 		else if(!strcmp(argv[i], "--violence") && i + 1 < argc) add_adjust(52, atoi(argv[++i]));
 		else if(!strcmp(argv[i], "--adjust") && i + 1 < argc) { int n, v; if(sscanf(argv[++i], "%d=%d", &n, &v) == 2) add_adjust(n, v); }
+		else if(!strcmp(argv[i], "--dips") && i + 1 < argc) dipswitches = (unsigned int)strtoul(argv[++i], 0, 16) & 0xffff;	/* the dip word as the I/O ASIC reads it: a 0 bit is a switch on */
 		else if(!strcmp(argv[i], "--dump") && i + 1 < argc) render_set_dump(argv[++i], 0);
 		else if(!strcmp(argv[i], "--dump-every") && i + 2 < argc) { render_set_dump(argv[i+1], atoi(argv[i+2])); i += 2; }
 		else if(!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
 		else if(!strcmp(argv[i], "--press") && i + 1 < argc) parse_presses(argv[++i]);
 		else if(!strcmp(argv[i], "--state") && i + 1 < argc) hal_state_root = argv[++i];
 		else if(!strcmp(argv[i], "-v")) { verbose++; port_texture_verbose(1); dcs_set_verbose(verbose); }
-		else { fprintf(stderr, "usage: %s [--partition DIR] [--raw IMAGE] [--state DIR] [--wav FILE] [--press F:switch,...] [--frames N] [--fast] [--headless] [--fullscreen] [--borderless] [--hires] [--crosshair 0|1] [--mods DIR | --no-mods] [--export-textures DIR] [--mice] [--mouse-speed X] [--debug FLAGS] [--load-time X] [--violence 0-3] [--adjust N=V] [--dump frame.ppm | --dump-every prefix N] [-v]\n", argv[0]); exit(2); }
+		else { fprintf(stderr, "usage: %s [--partition DIR] [--raw IMAGE] [--state DIR] [--wav FILE] [--press F:switch,...] [--frames N] [--fast] [--headless] [--fullscreen] [--borderless] [--hires] [--crosshair 0|1] [--mods DIR | --no-mods] [--export-textures DIR] [--mice] [--mouse-speed X] [--debug FLAGS] [--load-time X] [--violence 0-3] [--adjust N=V] [--dips HEX] [--dump frame.ppm | --dump-every prefix N] [-v]\n", argv[0]); exit(2); }
 	}
 	choose_partition();
 	if(export_dir) { extern int port_export_textures(const char *); exit(port_export_textures(export_dir)); }
