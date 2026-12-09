@@ -25,7 +25,7 @@ jobs:
         include:
           - { os: linux,   runner: ubuntu-24.04 }
           - { os: windows, runner: ubuntu-24.04 }
-          - { os: macos,   runner: macos-14 }
+          - { os: macos,   runner: macos-15 }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
